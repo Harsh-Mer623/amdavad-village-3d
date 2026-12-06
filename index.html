@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Amdavad Village · walk the city, meet people, chai?</title>
+<meta name="description" content="A little 3D Ahmedabad you can walk through in your browser. Meet people, wave, plan something and invite them for chai.">
+<meta name="theme-color" content="#14182b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Bhai+2:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+<canvas id="over"></canvas>
+<div id="nogl" class="nogl" hidden>This demo needs WebGL2. Try a recent Chrome, Edge, Firefox or Safari.</div>
+
+<!-- ============ Landing: hero over the live 3D city, then a short registration sheet ============ -->
+<div id="landing" class="overlay hero">
+  <div class="hero-top"><span class="early">EARLY DEMO</span><span class="aqi-pill" id="heroAqi">AQI · checking the air…</span></div>
+  <div class="hero-main" id="heroMain">
+    <div class="kicker"><span class="gu">ચાલો ફરીએ</span> · A LIVING VILLAGE OF</div>
+    <h1 class="mega">AMDAVAD</h1>
+    <div class="mega-bar"></div>
+    <p class="gu-sub">તમારું શહેર, તમારા લોકો.</p>
+    <p class="sub">A little Ahmedabad you can walk through. Wave at people, make a plan, and ask someone: chai?</p>
+    <div class="hero-cta">
+      <button type="button" id="heroGo" class="cta">AMDAVAD CHALO ▸</button>
+      <span class="resume" id="resume" hidden>Welcome back, <b id="resumeName"></b>. <a href="#" id="resumeGo">Jump straight in</a></span>
+    </div>
+    <div class="hero-feat"><span>5 PLACES TO WANDER</span><span>WAVES, PLANS AND CHAI INVITES</span><span>LIVE CLOCK, WEATHER AND AQI</span></div>
+  </div>
+  <footer class="hero-foot"><span>MADE WITH CODE AND CHAI · DEMO: THE PEOPLE YOU MEET ARE SIMULATED</span><span>UI STUDY: PEOPLEOFAHMEDABAD.COM</span></footer>
+
+  <div id="regWrap" class="regwrap" hidden>
+    <form id="regForm" class="card" autocomplete="off" novalidate>
+      <div class="brand">
+        <div class="logo">A</div>
+        <div>
+          <h2 class="brand-h">Create your resident</h2>
+          <p class="tag">Ten seconds. No password, no email.</p>
+        </div>
+        <button type="button" class="esc" id="regBack">ESC</button>
+      </div>
+
+      <div class="cols">
+        <section class="col-avatar">
+          <div class="preview-wrap">
+            <canvas id="prev" width="220" height="250"></canvas>
+            <button type="button" id="shuffle" class="ghost small" title="Random look">🎲 Shuffle</button>
+          </div>
+        </section>
+
+        <section class="col-form">
+          <label class="field">
+            <span>Tamaru naam? <em>(your name)</em></span>
+            <input id="nameIn" type="text" maxlength="16" placeholder="e.g. Aarav" spellcheck="false">
+          </label>
+
+          <div class="field">
+            <span>Your character</span>
+            <div class="row" id="skinRow" aria-label="Skin tone"></div>
+            <div class="row" id="outfitRow" aria-label="Outfit colour"></div>
+            <div class="row" id="hairRow" aria-label="Hair colour"></div>
+            <div class="row pills" id="styleRow" aria-label="Hair or hat style"></div>
+          </div>
+
+          <div class="field">
+            <span>Tamne shu game chhe? <em>(pick up to 3)</em></span>
+            <div class="row pills wrap" id="interestRow"></div>
+          </div>
+
+          <div class="field">
+            <span>Where and when? <em>(start at)</em></span>
+            <div class="row pills wrap" id="spawnRow"></div>
+          </div>
+        </section>
+      </div>
+
+      <div class="err" id="regErr" role="alert"></div>
+      <button type="submit" class="go" id="goBtn">ENTER AHMEDABAD ▸</button>
+      <p class="fine">Demo build: the people you meet are simulated for now. Live multiplayer comes next.</p>
+    </form>
+  </div>
+</div>
+
+<!-- ============ In-game HUD ============ -->
+<div id="hud">
+  <div class="place-card" id="placeCard">
+    <small>અમદાવાદ · AHMEDABAD</small>
+    <h2 id="placeName">SABARMATI RIVERFRONT</h2>
+    <div class="place-tag" id="placeTag">UPPER PROMENADE</div>
+    <div class="hud-top">
+      <div class="chip" id="meChip"></div>
+      <div class="chip online" id="onlineChip"><i class="dot"></i><span id="onlineN">0</span> online</div>
+    </div>
+  </div>
+  <div class="kc" id="kcChip"><b id="kcN">0</b><span id="kcT"></span></div>
+  <div class="clock-card" id="clockCard">
+    <div class="cc-time"><span id="ccIco">☀</span><b id="ccTime"></b><em id="ccLabel"></em></div>
+    <div class="cc-line" id="ccWx"></div>
+    <div class="cc-aqi" id="ccAqi"></div>
+  </div>
+  <div id="toasts"></div>
+  <div class="banner" id="banner" hidden></div>
+  <div class="ms-chip" id="missionChip" title="Missions (J)"><i id="msN">Missions · 0/8</i></div>
+  <div class="zoom-ctl">
+    <button id="zoomIn" class="round" aria-label="Zoom in">+</button>
+    <button id="zoomOut" class="round" aria-label="Zoom out">−</button>
+    <button id="viewBtn" class="round" aria-label="Change camera view" title="Camera view (P)">🎥</button>
+  </div>
+  <button id="waveBtn" class="wave" aria-label="Wave"><span>👋</span><b>Wave</b><small>click or <kbd>Q</kbd></small></button>
+  <div class="keys" id="keys"></div>
+</div>
+<div id="ui"></div>
+<div id="flash" class="flash"></div>
+<div id="dbg"></div>
+
+<script src="js/util.js"></script>
+<script src="js/world.js"></script>
+<script src="js/landmarks.js"></script>
+<script src="js/avatar.js"></script>
+<script src="js/gl.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/lm3d.js"></script>
+<script src="js/render.js"></script>
+<script src="js/people3d.js"></script>
+<script src="js/game.js"></script>
+<script src="js/net.js"></script>
+<script src="js/places.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/chat.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
